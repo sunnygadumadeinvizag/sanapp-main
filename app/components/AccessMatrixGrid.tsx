@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { apiPath } from "sanapp-common-ui";
 import {
   MatrixUser,
@@ -73,6 +73,13 @@ export function AccessMatrixGrid({
   const [filterDepartment, setFilterDepartment] = useState<string>("ALL");
   const [filterAppGrant, setFilterAppGrant] = useState<string>("ALL");
   const [filterSelectionOnly, setFilterSelectionOnly] = useState<boolean>(false);
+
+  // Pagination — rendering the full directory (800+ rows × every app cell) is
+  // heavy, so the table shows one page at a time. Rows per page options:
+  // 10 / 20 / 50 / 100 / 200 / 500 / 1000, 50 by default.
+  const PAGE_SIZES = [10, 20, 50, 100, 200, 500, 1000];
+  const [pageSize, setPageSize] = useState<number>(50);
+  const [pageIndex, setPageIndex] = useState<number>(0);
 
   // Direct user decisions: Map "username:clientId" -> { role, effect }
   const grantMap = useMemo(() => {
@@ -159,6 +166,20 @@ export function AccessMatrixGrid({
       return true;
     });
   }, [users, searchQuery, filterPrimaryRole, filterDepartment, filterAppGrant, filterSelectionOnly, selectedUsernames, grantMap, roleRuleMap, applications]);
+
+  // Jump back to the first page whenever the view changes under the user.
+  useEffect(() => {
+    setPageIndex(0);
+  }, [searchQuery, filterPrimaryRole, filterDepartment, filterAppGrant, filterSelectionOnly, pageSize]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const safePageIndex = Math.min(pageIndex, pageCount - 1);
+  const pagedUsers = useMemo(
+    () => filteredUsers.slice(safePageIndex * pageSize, (safePageIndex + 1) * pageSize),
+    [filteredUsers, safePageIndex, pageSize]
+  );
+  const rangeStart = filteredUsers.length === 0 ? 0 : safePageIndex * pageSize + 1;
+  const rangeEnd = Math.min((safePageIndex + 1) * pageSize, filteredUsers.length);
 
   // Statistics (effective access, so role-inherited and overrides are counted)
   const appStats = useMemo(() => {
@@ -727,7 +748,7 @@ export function AccessMatrixGrid({
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((user) => {
+                pagedUsers.map((user) => {
                   const isSelected = selectedUsernames.has(user.username);
                   const isFocused = focusUsername === user.username;
                   return (
@@ -808,6 +829,71 @@ export function AccessMatrixGrid({
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination — rows per page 10..1000, 50 by default */}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "10px", padding: "10px 4px 0" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.85rem" }}>
+            <span className="iipe-muted">Rows per page</span>
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              aria-label="Rows per page"
+              style={{ padding: "4px 8px" }}
+            >
+              {PAGE_SIZES.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+            <span className="iipe-muted">
+              Showing {rangeStart}–{rangeEnd} of {filteredUsers.length} users
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <button
+              type="button"
+              className="iipe-btn ghost"
+              style={{ padding: "4px 10px" }}
+              disabled={safePageIndex === 0}
+              onClick={() => setPageIndex(0)}
+              aria-label="First page"
+            >
+              «
+            </button>
+            <button
+              type="button"
+              className="iipe-btn ghost"
+              style={{ padding: "4px 10px" }}
+              disabled={safePageIndex === 0}
+              onClick={() => setPageIndex(safePageIndex - 1)}
+              aria-label="Previous page"
+            >
+              ‹ Prev
+            </button>
+            <span style={{ fontSize: "0.85rem", padding: "0 6px" }}>
+              Page {safePageIndex + 1} of {pageCount}
+            </span>
+            <button
+              type="button"
+              className="iipe-btn ghost"
+              style={{ padding: "4px 10px" }}
+              disabled={safePageIndex >= pageCount - 1}
+              onClick={() => setPageIndex(safePageIndex + 1)}
+              aria-label="Next page"
+            >
+              Next ›
+            </button>
+            <button
+              type="button"
+              className="iipe-btn ghost"
+              style={{ padding: "4px 10px" }}
+              disabled={safePageIndex >= pageCount - 1}
+              onClick={() => setPageIndex(pageCount - 1)}
+              aria-label="Last page"
+            >
+              »
+            </button>
+          </div>
         </div>
       </div>
     </div>
