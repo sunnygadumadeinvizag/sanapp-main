@@ -25,10 +25,11 @@ export async function proxy(request: NextRequest) {
   }
 
   const session = request.cookies.get("main_session")?.value;
-  // Verified here (not just presence) so expired sessions bounce to the SSO
-  // instead of rendering a broken page.
+  const hasSsoSession = Boolean(request.cookies.get("sso_session")?.value);
+  // Verified here (not just presence) so expired or logged-out SSO sessions
+  // bounce to SSO instead of rendering a stale user's page.
   const valid = session ? await verifyMainSession(session) : null;
-  if (!valid) {
+  if (!valid || !hasSsoSession) {
     const state = crypto.randomUUID().replaceAll("-", "");
     const authorizeUrl = new URL(process.env.SSO_BASE_URL + "/authorize");
     authorizeUrl.searchParams.set("client_id", process.env.MAIN_CLIENT_ID!);
@@ -37,18 +38,29 @@ export async function proxy(request: NextRequest) {
     authorizeUrl.searchParams.set("state", state);
 
     const res = NextResponse.redirect(authorizeUrl);
+    res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    if (session) {
+      res.cookies.set("main_session", "", {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0,
+        expires: new Date(0),
+        secure: process.env.COOKIE_SECURE === "true",
+      });
+    }
     res.cookies.set("main_oauth_state", state, {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
-      maxAge: 300,
+      maxAge: 1800,
     });
     // Remember where the user was so the callback can send them back.
     res.cookies.set("main_return_to", pathname + search, {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
-      maxAge: 600,
+      maxAge: 1800,
     });
     return res;
   }
