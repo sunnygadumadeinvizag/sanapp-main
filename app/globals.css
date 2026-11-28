@@ -1,11 +1,235 @@
 html {
   min-height: 100%;
 }
-/* min-height in viewport units (not %) so short pages still fill the screen
-   and the footer stays pinned to the bottom on large devices. */
 body {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+
+/* ---------- Launcher toolbar & segmented switcher ---------- */
+.main-launcher-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.main-search-wrap {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 400px;
+}
+.main-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--iipe-muted);
+  pointer-events: none;
+  display: inline-flex;
+}
+.main-search-wrap .iipe-input {
+  padding-left: 36px;
+}
+.main-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--iipe-border);
+  background: var(--iipe-surface);
+  box-shadow: var(--iipe-shadow);
+}
+.main-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--iipe-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.main-seg-btn:hover {
+  color: var(--iipe-text);
+}
+.main-seg-btn.active {
+  background: var(--iipe-primary);
+  color: #ffffff;
+}
+
+/* ---------- Launcher 3-column card grid ---------- */
+.main-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.main-app-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--iipe-surface);
+  border: 1px solid var(--iipe-border);
+  border-radius: var(--iipe-radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--iipe-shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.main-app-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--iipe-shadow-md);
+  border-color: var(--iipe-primary-200);
+}
+.main-app-card.here {
+  border-color: var(--iipe-primary);
+  box-shadow: 0 0 0 1px var(--iipe-primary), var(--iipe-shadow);
+}
+.main-app-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.main-app-monogram {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--iipe-primary-100);
+  color: var(--iipe-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .main-app-monogram {
+  color: color-mix(in srgb, var(--iipe-primary) 35%, #ffffff);
+}
+.main-app-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--iipe-text);
+  line-height: 1.3;
+}
+.main-app-desc {
+  margin: 0 0 14px;
+  font-size: 0.84rem;
+  color: var(--iipe-muted);
+  line-height: 1.5;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.main-app-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--iipe-border);
+}
+
+/* ---------- Admin console 3-column tiles ---------- */
+.main-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+.main-admin-tile {
+  display: flex;
+  flex-direction: column;
+  background: var(--iipe-surface);
+  border: 1px solid var(--iipe-border);
+  border-radius: var(--iipe-radius-lg);
+  padding: 20px;
+  box-shadow: var(--iipe-shadow);
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.main-admin-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--iipe-shadow-md);
+  border-color: var(--iipe-primary-200);
+  text-decoration: none;
+}
+.main-admin-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.main-admin-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--iipe-primary-100);
+  color: var(--iipe-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+[data-theme="dark"] .main-admin-icon {
+  color: color-mix(in srgb, var(--iipe-primary) 35%, #ffffff);
+}
+.main-admin-tile h3 {
+  margin: 0 0 6px;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--iipe-text);
+}
+.main-admin-tile p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--iipe-muted);
+  line-height: 1.5;
+}
+
+/* ---------- Theme Manager presets ---------- */
+.main-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.main-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--iipe-border-strong);
+  background: var(--iipe-surface);
+  color: var(--iipe-text);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.main-preset-btn:hover {
+  border-color: var(--iipe-primary);
+  background: var(--iipe-primary-50);
+}
+.main-preset-btn.active {
+  border-color: var(--iipe-primary);
+  background: var(--iipe-primary-50);
+  font-weight: 600;
+}
+.main-preset-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  flex-shrink: 0;
 }

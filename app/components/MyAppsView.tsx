@@ -5,7 +5,6 @@ import { appUrl, FAVOURITES_EVENT, readFavourites, toggleFavourite } from "sanap
 
 export type MyAppEntry = {
   id: string;
-  /** OIDC client id — the shared key for favourites (matches the header Apps dropdown). */
   clientId: string;
   name: string;
   description: string | null;
@@ -15,17 +14,14 @@ export type MyAppEntry = {
 };
 
 type ViewMode = "cards" | "list";
-
 const VIEW_KEY = "iipe-my-apps-view";
 
-/** Strip the trailing slash so "/logrequest" and "/logrequest/" match. */
 function normPath(p: string | null | undefined): string | null {
   if (!p) return null;
   const clean = p.trim().replace(/\/+$/, "") || "/";
   return clean === "/" ? null : clean;
 }
 
-/** The path portion of an app URL ("http://intranet.iipe.ac.in/logrequest/" -> "/logrequest"). */
 function urlPath(u: string): string | null {
   try {
     return normPath(new URL(u).pathname);
@@ -34,7 +30,16 @@ function urlPath(u: string): string | null {
   }
 }
 
-function StarIcon({ on, size = 18 }: { on: boolean; size?: number }) {
+function appInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => (w.replace(/[^a-zA-Z0-9]/g, "")[0] ?? "").toUpperCase())
+    .join("") || "AP";
+}
+
+function StarIcon({ on, size = 17 }: { on: boolean; size?: number }) {
   return (
     <svg
       width={size}
@@ -75,20 +80,15 @@ export function MyAppsView({
   currentPath,
 }: {
   initialApps: MyAppEntry[];
-  /** Path of the app the user came from, e.g. "/logrequest" (?from= on the link). */
   currentPath?: string | null;
 }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ViewMode>("cards");
   const [favs, setFavs] = useState<string[]>([]);
-
-  // Which app the user is currently in. Prefer the ?from= param carried by the
-  // shared header's links; fall back to document.referrer for arrivals via the
-  // Apps menu / profile dropdown / direct navigation.
   const [herePath, setHerePath] = useState<string | null>(() => normPath(currentPath));
+
   useEffect(() => {
     setFavs(readFavourites());
-    // Live-sync with stars toggled in the header Apps dropdown (and other tabs).
     const refresh = () => setFavs(readFavourites());
     window.addEventListener(FAVOURITES_EVENT, refresh);
     window.addEventListener("storage", refresh);
@@ -98,8 +98,6 @@ export function MyAppsView({
     };
   }, []);
 
-  // Which app the user is currently in (fallback for arrivals via the Apps
-  // menu / profile dropdown / direct navigation).
   useEffect(() => {
     if (herePath) return;
     try {
@@ -110,7 +108,6 @@ export function MyAppsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Restore the user's card/list preference (per browser, across visits).
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(VIEW_KEY);
@@ -144,7 +141,6 @@ export function MyAppsView({
     );
   }, [initialApps, query]);
 
-  // Group by category, categories alphabetically, apps alphabetically within.
   const grouped = useMemo(() => {
     const map = new Map<string, MyAppEntry[]>();
     for (const app of filtered) {
@@ -161,7 +157,6 @@ export function MyAppsView({
       .sort((a, b) => a.category.localeCompare(b.category));
   }, [filtered]);
 
-  // Favourited apps are pinned into their own section at the very top.
   const favouriteApps = useMemo(
     () => filtered.filter((a) => favs.includes(a.clientId)),
     [filtered, favs]
@@ -175,65 +170,70 @@ export function MyAppsView({
   const total = initialApps.length;
 
   const section = (key: string, title: string, apps: MyAppEntry[], accentTitle = false) => (
-    <section key={key} style={{ marginBottom: 22 }}>
-      <div className="iipe-row" style={{ marginBottom: 10 }}>
+    <section key={key} style={{ marginBottom: 26 }}>
+      <div className="iipe-row" style={{ marginBottom: 12 }}>
         <h2 className="iipe-category-title" style={{ margin: 0 }}>
           {accentTitle ? "★ " : ""}
           {title}
         </h2>
-        <span className="iipe-spacer" />
         <span className="iipe-badge">
           {apps.length} app{apps.length === 1 ? "" : "s"}
         </span>
       </div>
 
       {view === "cards" ? (
-        <div className="iipe-grid iipe-grid-2">
+        <div className="main-apps-grid">
           {apps.map((a) => {
             const here = isHere(a);
             const on = favs.includes(a.clientId);
             return (
-              <div
-                className="iipe-card"
-                key={a.id}
-                style={{
-                  marginBottom: 0,
-                  borderColor: here ? "var(--iipe-primary)" : undefined,
-                  boxShadow: here ? "0 0 0 1px var(--iipe-primary)" : undefined,
-                }}
-              >
-                <div className="iipe-row" style={{ marginBottom: 6, gap: 8 }}>
-                  <h3 style={{ margin: 0 }}>{a.name}</h3>
+              <div className={`main-app-card${here ? " here" : ""}`} key={a.id}>
+                <div className="main-app-card-top">
+                  <div className="main-app-monogram" aria-hidden="true">
+                    {appInitials(a.name)}
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <h3 className="main-app-title">{a.name}</h3>
+                    <div style={{ marginTop: 4 }}>
+                      {here ? (
+                        <span className="iipe-badge accent" title="You are currently in this application">
+                          ● You are here
+                        </span>
+                      ) : (
+                        <span className="iipe-badge">{a.category}</span>
+                      )}
+                    </div>
+                  </div>
                   <StarButton app={a} on={on} onToggle={() => toggleFav(a)} />
-                  <span className="iipe-spacer" />
-                  {here ? (
-                    <span className="iipe-badge accent" title="You are currently in this application">
-                      ● You are here
-                    </span>
-                  ) : (
-                    <span className="iipe-badge">{a.category}</span>
-                  )}
                 </div>
-                {a.description && (
-                  <p className="iipe-muted" style={{ marginTop: 0, marginBottom: 12 }}>
-                    {a.description}
-                  </p>
+
+                {a.description ? (
+                  <p className="main-app-desc">{a.description}</p>
+                ) : (
+                  <div style={{ flex: 1 }} />
                 )}
-                <a
-                  className="iipe-btn"
-                  href={appUrl(a.url)}
-                  target={a.openInNewTab ? "_blank" : "_self"}
-                  rel={a.openInNewTab ? "noreferrer" : undefined}
-                >
-                  {here ? "Current app" : `Open ${a.name}`}
-                  {a.openInNewTab ? " ↗" : ""}
-                </a>
+
+                <div className="main-app-foot">
+                  <span className="iipe-muted" style={{ fontSize: "0.75rem" }}>
+                    {a.openInNewTab ? "Opens in new tab" : "Opens in this tab"}
+                  </span>
+                  <a
+                    className="iipe-btn"
+                    style={{ height: 34, padding: "0 13px", fontSize: "0.82rem" }}
+                    href={appUrl(a.url)}
+                    target={a.openInNewTab ? "_blank" : "_self"}
+                    rel={a.openInNewTab ? "noreferrer" : undefined}
+                  >
+                    {here ? "Current app" : "Open"}
+                    {a.openInNewTab ? " ↗" : " →"}
+                  </a>
+                </div>
               </div>
             );
           })}
         </div>
       ) : (
-        <div className="iipe-card" style={{ padding: 6 }}>
+        <div className="iipe-card" style={{ padding: 0, overflow: "hidden" }}>
           <div className="iipe-table-scroll">
             <table className="iipe-table">
               <thead>
@@ -249,7 +249,7 @@ export function MyAppsView({
                   const here = isHere(a);
                   const on = favs.includes(a.clientId);
                   return (
-                    <tr key={a.id} style={here ? { background: "var(--iipe-primary-light)" } : undefined}>
+                    <tr key={a.id} style={here ? { background: "var(--iipe-primary-50)" } : undefined}>
                       <td>
                         <span className="iipe-row" style={{ gap: 6 }}>
                           <strong>{a.name}</strong>
@@ -269,7 +269,7 @@ export function MyAppsView({
                       <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                         <a
                           className="iipe-btn secondary"
-                          style={{ padding: "5px 12px" }}
+                          style={{ height: 32, padding: "0 12px", fontSize: "0.8rem" }}
                           href={appUrl(a.url)}
                           target={a.openInNewTab ? "_blank" : "_self"}
                           rel={a.openInNewTab ? "noreferrer" : undefined}
@@ -290,39 +290,60 @@ export function MyAppsView({
 
   return (
     <div>
-      <div className="iipe-row" style={{ marginBottom: 16 }}>
-        <input
-          className="iipe-input"
-          style={{ maxWidth: 360 }}
-          placeholder="Search applications…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search applications"
-        />
+      <div className="main-launcher-bar">
+        <div className="main-search-wrap">
+          <span className="main-search-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
+          <input
+            className="iipe-input"
+            placeholder="Search applications…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search applications"
+          />
+        </div>
         <span className="iipe-spacer" />
-        <div className="iipe-row" style={{ gap: 6 }} role="group" aria-label="View mode">
+        <div className="main-segmented" role="group" aria-label="View mode">
           <button
             type="button"
-            className={`iipe-btn ${view === "cards" ? "" : "secondary"}`}
+            className={`main-seg-btn${view === "cards" ? " active" : ""}`}
             onClick={() => changeView("cards")}
             aria-pressed={view === "cards"}
           >
-            ▦ Cards
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+            </svg>
+            Cards
           </button>
           <button
             type="button"
-            className={`iipe-btn ${view === "list" ? "" : "secondary"}`}
+            className={`main-seg-btn${view === "list" ? " active" : ""}`}
             onClick={() => changeView("list")}
             aria-pressed={view === "list"}
           >
-            ☰ List
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            List
           </button>
         </div>
       </div>
 
       {filtered.length === 0 ? (
         <div className="iipe-card">
-          <div className="iipe-alert">
+          <div className="iipe-alert" style={{ marginBottom: 0 }}>
             {total === 0
               ? "You don't have access to any application yet. Ask an administrator to grant access from the access matrix."
               : `No applications match "${query}".`}

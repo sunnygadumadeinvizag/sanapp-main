@@ -64,9 +64,10 @@
   gap: 6px 18px;
   background: var(--iipe-surface);
   border: 1px solid var(--iipe-border);
-  border-radius: var(--iipe-radius);
-  padding: 10px 16px;
+  border-radius: var(--iipe-radius-lg);
+  padding: 12px 18px;
   font-size: 0.85rem;
+  box-shadow: var(--iipe-shadow);
 }
 .mx-summary-item {
   display: inline-flex;
@@ -87,8 +88,9 @@
 .mx-card {
   background: var(--iipe-surface);
   border: 1px solid var(--iipe-border);
-  border-radius: var(--iipe-radius);
-  padding: 16px;
+  border-radius: var(--iipe-radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--iipe-shadow);
 }
 .mx-card-title {
   margin: 0 0 12px;
@@ -385,7 +387,7 @@
 /* ---------- Tables ---------- */
 .mx-table-wrap {
   border: 1px solid var(--iipe-border);
-  border-radius: var(--iipe-radius);
+  border-radius: var(--iipe-radius-lg);
   overflow: auto;
   max-height: 70vh;
   -webkit-overflow-scrolling: touch;
@@ -440,7 +442,7 @@
   left: 44px;
   min-width: 210px;
   border-right: 1px solid var(--iipe-border);
-  box-shadow: 4px 0 6px -4px rgba(16, 40, 34, 0.12);
+  box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.1);
 }
 .mx-grid-table thead th:nth-child(1),
 .mx-grid-table thead th:nth-child(2) {

@@ -1,6 +1,5 @@
 "use client";
 import { apiPath } from "sanapp-common-ui";
-
 import { useEffect, useState } from "react";
 
 type ThemeConfig = {
@@ -15,12 +14,19 @@ const MODE_LABELS: Record<ThemeConfig["mode"], string> = {
   system: "System (follow the user's OS)",
 };
 
+const PRESETS: { name: string; primary: string; accent: string }[] = [
+  { name: "IIPE Navy (Default)", primary: "#004499", accent: "#d9a441" },
+  { name: "Ocean Blue", primary: "#196b94", accent: "#d9a441" },
+  { name: "Classic Teal", primary: "#0b5d4f", accent: "#d9a441" },
+  { name: "Deep Indigo", primary: "#1e3a8a", accent: "#f59e0b" },
+];
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export function ThemeManager() {
   const [config, setConfig] = useState<ThemeConfig | null>(null);
   const [mode, setMode] = useState<ThemeConfig["mode"]>("system");
-  const [primary, setPrimary] = useState("#0b5d4f");
+  const [primary, setPrimary] = useState("#004499");
   const [accent, setAccent] = useState("#d9a441");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +39,7 @@ export function ThemeManager() {
         if (!t) return;
         setConfig(t);
         setMode(t.mode === "light" || t.mode === "dark" || t.mode === "system" ? t.mode : "system");
-        setPrimary(HEX.test(t.primary) ? t.primary : "#0b5d4f");
+        setPrimary(HEX.test(t.primary) ? t.primary : "#004499");
         setAccent(HEX.test(t.accent) ? t.accent : "#d9a441");
       })
       .catch(() => {});
@@ -44,7 +50,7 @@ export function ThemeManager() {
     setError(null);
     setNotice(null);
     if (!HEX.test(primary)) {
-      setError("Primary color must be a hex color like #0b5d4f.");
+      setError("Primary color must be a hex color like #004499.");
       return;
     }
     if (!HEX.test(accent)) {
@@ -77,8 +83,33 @@ export function ThemeManager() {
       {!config ? (
         <p className="iipe-muted">Loading current theme…</p>
       ) : (
-        <form onSubmit={save} className="iipe-card" style={{ maxWidth: 520 }}>
-          <h2>Theme</h2>
+        <form onSubmit={save} className="iipe-card" style={{ maxWidth: 560 }}>
+          <h2>Theme &amp; Brand Palette</h2>
+
+          <div className="iipe-field">
+            <label className="iipe-label">Quick Presets</label>
+            <div className="main-preset-row">
+              {PRESETS.map((p) => {
+                const active =
+                  primary.toLowerCase() === p.primary.toLowerCase() &&
+                  accent.toLowerCase() === p.accent.toLowerCase();
+                return (
+                  <button
+                    key={p.name}
+                    type="button"
+                    className={`main-preset-btn${active ? " active" : ""}`}
+                    onClick={() => {
+                      setPrimary(p.primary);
+                      setAccent(p.accent);
+                    }}
+                  >
+                    <span className="main-preset-swatch" style={{ background: p.primary }} />
+                    {p.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="iipe-field">
             <label className="iipe-label" htmlFor="theme-mode">
@@ -95,8 +126,7 @@ export function ThemeManager() {
               <option value="system">{MODE_LABELS.system}</option>
             </select>
             <p className="iipe-muted" style={{ margin: "6px 0 0" }}>
-              The mode every visitor sees until they pick their own with the header toggle (☀️ /
-              🌙 / 🖥️). Users can always override it for themselves.
+              The mode every visitor sees until they switch it with the header toggle.
             </p>
           </div>
 
@@ -110,7 +140,7 @@ export function ThemeManager() {
                 type="color"
                 value={primary}
                 onChange={(e) => setPrimary(e.target.value)}
-                style={{ width: 44, height: 36, padding: 2, cursor: "pointer" }}
+                style={{ width: 44, height: 38, padding: 2, cursor: "pointer", borderRadius: 8 }}
               />
               <input
                 className="iipe-input"
@@ -124,7 +154,7 @@ export function ThemeManager() {
 
           <div className="iipe-field">
             <label className="iipe-label" htmlFor="theme-accent">
-              Accent color (logo badge, highlights)
+              Accent color (highlights)
             </label>
             <div className="iipe-row">
               <input
@@ -132,7 +162,7 @@ export function ThemeManager() {
                 type="color"
                 value={accent}
                 onChange={(e) => setAccent(e.target.value)}
-                style={{ width: 44, height: 36, padding: 2, cursor: "pointer" }}
+                style={{ width: 44, height: 38, padding: 2, cursor: "pointer", borderRadius: 8 }}
               />
               <input
                 className="iipe-input"
